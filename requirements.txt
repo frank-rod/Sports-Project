@@ -1,0 +1,17 @@
+# Core dependencies for Sports Forecast GUI App
+
+# API requests
+requests==2.31.0
+
+# Data manipulation
+pandas==2.2.0
+numpy==1.26.3
+
+# Visualization
+matplotlib==3.8.2
+
+# Environment variables
+python-dotenv==1.0.0
+
+# Additional utilities
+Pillow==10.2.0  # For image handling in Tkinter if needed
