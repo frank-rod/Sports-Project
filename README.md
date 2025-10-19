@@ -7,9 +7,32 @@ A professional desktop application for real-time sports forecasting and over/und
 
 ---
 
+## For Non-Technical Users - START HERE!
+
+**Want to use this app without any technical setup?**
+
+### macOS Users:
+1. **Double-click** on `Sports Forecast.command`
+2. Wait 2-3 seconds
+3. The app opens automatically!
+
+**First time?** See [INSTRUCTIONS_MAC.txt](INSTRUCTIONS_MAC.txt) for setup instructions.
+
+### Windows Users:
+1. **Double-click** on `Sports Forecast.bat`
+2. Wait 2-3 seconds
+3. The app opens automatically!
+
+**First time?** See [INSTRUCTIONS_WINDOWS.txt](INSTRUCTIONS_WINDOWS.txt) for setup instructions.
+
+**That's it!** No command line, no coding needed. Just double-click and use.
+
+---
+
 ## Table of Contents
+- [For Non-Technical Users](#for-non-technical-users---start-here)
 - [Features](#features)
-- [Quick Start](#quick-start)
+- [Quick Start (Technical)](#quick-start)
 - [Installation](#installation)
 - [Usage Guide](#usage-guide)
 - [Project Architecture](#project-architecture)
@@ -77,17 +100,32 @@ A professional desktop application for real-time sports forecasting and over/und
 
 ## Quick Start
 
-### Prerequisites
+### For Non-Technical Users (Easiest Way)
+
+**macOS:**
+- Double-click `Sports Forecast.command`
+- See [INSTRUCTIONS_MAC.txt](INSTRUCTIONS_MAC.txt) for first-time setup
+
+**Windows:**
+- Double-click `Sports Forecast.bat`
+- See [INSTRUCTIONS_WINDOWS.txt](INSTRUCTIONS_WINDOWS.txt) for first-time setup
+
+**That's all you need!** The launchers handle everything automatically.
+
+---
+
+### For Technical Users (Traditional Way)
+
+**Prerequisites:**
 - Python 3.8 or higher
 - SportsData.io API key
 - macOS 10.14+ / Windows 10+ / Linux
 
-### Three-Step Setup
+**Three-Step Setup:**
 
 ```bash
 # 1. Navigate to project directory
-# This is an example of where I have the project 
-cd "/Users/me/Desktop/Sports Project"
+cd "/path/to/Sports Project"
 
 # 2. Activate virtual environment and install dependencies
 source venv/bin/activate  # On Windows: venv\Scripts\activate
@@ -97,9 +135,9 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Or use the quick-start script:
+**Or use the quick-start script:**
 ```bash
-./run.sh
+./run.sh  # macOS/Linux
 ```
 
 ---

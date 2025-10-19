@@ -1,0 +1,118 @@
+================================================================
+
+        SPORTS FORECAST - INSTRUCTIONS FOR WINDOWS
+
+================================================================
+
+For non-technical users - Quick start guide
+
+----------------------------------------------------------------
+
+NORMAL USE (EVERY TIME YOU WANT TO OPEN THE APP):
+
+1. Double-click on "Sports Forecast.bat"
+2. Wait 2-3 seconds while it starts
+3. The application will open automatically!
+
+----------------------------------------------------------------
+
+FIRST TIME - Windows SmartScreen:
+
+If it's the first time and a warning appears:
+
+1. Message will appear: "Windows protected your PC"
+2. Click on "More info"
+3. Click on "Run anyway"
+
+This is normal! Windows does not recognize the file because it's new.
+You will not see this warning again.
+
+----------------------------------------------------------------
+
+INITIAL CONFIGURATION (BEFORE FIRST TIME):
+
+If this is your first time using this program:
+
+1. Make sure you have Python 3 installed:
+   - Download from: https://www.python.org/downloads/
+   - During installation, check "Add Python to PATH" <- IMPORTANT
+
+2. Configure your SportsData.io API key:
+   - Open the ".env" file with Notepad
+   - Replace "your_api_key_here" with your actual API key
+   - Save the file (Ctrl+S)
+
+----------------------------------------------------------------
+
+TROUBLESHOOTING:
+
+PROBLEM: "Python is not installed" or "python is not recognized"
+SOLUTION:
+  1. Install Python from https://www.python.org/downloads/
+  2. IMPORTANT: Check the box "Add Python to PATH"
+  3. Restart your computer after installation
+
+PROBLEM: ".env file not found"
+SOLUTION:
+  1. Copy the ".env.example" file
+  2. Paste it in the same folder
+  3. Rename it to ".env" (without .example)
+  4. Open the file and add your API key
+
+PROBLEM: Black window opens but app does not appear
+SOLUTION:
+  1. Press Alt+Tab to find the application window
+  2. It may be minimized in the taskbar
+
+PROBLEM: Antivirus blocks the file
+SOLUTION:
+  1. Add the "Sports Project" folder to antivirus exceptions
+  2. The .bat file is not a virus, just a startup script
+
+PROBLEM: Error "Cannot create virtual environment"
+SOLUTION:
+  1. Run CMD as Administrator
+  2. Navigate to folder: cd "C:\Path\Sports Project"
+  3. Execute: python -m venv venv
+  4. Then try opening "Sports Forecast.bat" again
+
+----------------------------------------------------------------
+
+TIPS:
+
+- First time may take 1-2 minutes installing dependencies
+- Subsequent times open in 2-3 seconds
+- You can close the black window (CMD) after the app opens
+- The application works offline (except for fetching live data)
+- If you want to create a desktop shortcut:
+  - Right-click on "Sports Forecast.bat"
+  - Select "Create shortcut"
+  - Drag the shortcut to the desktop
+
+----------------------------------------------------------------
+
+OPTIONAL - Change shortcut icon:
+
+1. Create a shortcut (see above)
+2. Right-click on the shortcut -> Properties
+3. Click on "Change Icon"
+4. Choose an icon from the available ones
+5. Click OK
+
+----------------------------------------------------------------
+
+SUPPORT:
+
+If nothing works, check the README.md file for more detailed
+technical instructions or contact technical support.
+
+To verify if Python is correctly installed:
+1. Press Windows + R
+2. Type "cmd" and press Enter
+3. Type "python --version" and press Enter
+4. You should see something like "Python 3.12.7"
+
+----------------------------------------------------------------
+
+Version: 2.0
+Last updated: October 2025

@@ -1,0 +1,82 @@
+================================================================
+
+         SPORTS FORECAST - INSTRUCTIONS FOR macOS
+
+================================================================
+
+For non-technical users - Quick start guide
+
+----------------------------------------------------------------
+
+FIRST TIME ONLY (ONE TIME SETUP):
+
+1. Give execution permissions to the file:
+
+   a) Right-click on "Sports Forecast.command"
+   b) Select "Open"
+   c) If a security warning appears, click "Open" again
+
+   Done! You will not see this warning again.
+
+----------------------------------------------------------------
+
+NORMAL USE (EVERY TIME YOU WANT TO OPEN THE APP):
+
+1. Double-click on "Sports Forecast.command"
+2. Wait 2-3 seconds while it starts
+3. The application will open automatically!
+
+----------------------------------------------------------------
+
+INITIAL CONFIGURATION (BEFORE FIRST TIME):
+
+If this is your first time using this program:
+
+1. Make sure you have Python 3 installed:
+   - Download from: https://www.python.org/downloads/
+   - During installation, check "Add Python to PATH"
+
+2. Configure your SportsData.io API key:
+   - Open the ".env" file with a text editor
+   - Replace "your_api_key_here" with your actual API key
+   - Save the file
+
+----------------------------------------------------------------
+
+TROUBLESHOOTING:
+
+PROBLEM: "Python 3 is not installed"
+SOLUTION: Install Python from https://www.python.org/downloads/
+
+PROBLEM: ".env file not found"
+SOLUTION: Copy the ".env.example" file and rename it to ".env",
+          then add your API key inside.
+
+PROBLEM: Terminal window opens but app does not appear
+SOLUTION: Press Cmd+Tab to find the application window
+
+PROBLEM: "Permission denied" or permission error
+SOLUTION: In Terminal execute:
+          cd "/Users/YOUR_USER/Desktop/Sports Project"
+          chmod +x "Sports Forecast.command"
+
+----------------------------------------------------------------
+
+TIPS:
+
+- First time may take 1-2 minutes installing dependencies
+- Subsequent times open in 2-3 seconds
+- You can close the Terminal window after the app opens
+- The application works offline (except for fetching live data)
+
+----------------------------------------------------------------
+
+SUPPORT:
+
+If nothing works, check the README.md file for more detailed
+technical instructions or contact technical support.
+
+----------------------------------------------------------------
+
+Version: 2.0
+Last updated: October 2025
