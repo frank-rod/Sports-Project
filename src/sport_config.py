@@ -29,11 +29,25 @@ class SportConfig:
     overtime_names: list
     final_names: list
 
+    # API endpoints
+    api_endpoints: Dict[str, str] = None  # Endpoint mappings
+
+    # Contextual metrics available for this sport
+    contextual_metrics: Dict[str, Dict] = None  # metric_name -> {type, range, default}
+
     def __post_init__(self):
         """Calculate total game minutes if not provided"""
         if self.time_based and self.total_game_minutes is None:
             if self.minutes_per_period is not None:
                 self.total_game_minutes = self.total_periods * self.minutes_per_period
+
+        # Set default endpoints if not provided
+        if self.api_endpoints is None:
+            self.api_endpoints = {}
+
+        # Set default contextual metrics if not provided
+        if self.contextual_metrics is None:
+            self.contextual_metrics = {}
 
 
 # Sport configuration definitions
@@ -50,7 +64,33 @@ SPORT_CONFIGS: Dict[str, SportConfig] = {
         period_abbreviation='Q',
         halftime_names=['Half', 'Halftime', 'HT'],
         overtime_names=['OT', 'Overtime', 'OT1', 'OT2'],
-        final_names=['Final', 'F', 'FinalOvertime', 'Final/OT']
+        final_names=['Final', 'F', 'FinalOvertime', 'Final/OT'],
+        api_endpoints={
+            'scores': '/scores/json/ScoresByWeek/{season}/{week}',
+            'current_week': '/scores/json/CurrentWeek',
+            'current_season': '/scores/json/CurrentSeason',
+            'odds': '/odds/json/GameOddsByWeek/{season}/{week}',  # If available
+        },
+        contextual_metrics={
+            'penalty_yards': {
+                'type': 'int',
+                'range': (0, 200),
+                'default': 0,
+                'label': 'Penalty Yards',
+                'description': 'Total penalty yards (affects pace and scoring)',
+                'api_field': None,  # Derive from detailed stats if available
+                'weight': 0.05  # Impact on projection
+            },
+            'turnovers': {
+                'type': 'int',
+                'range': (0, 10),
+                'default': 0,
+                'label': 'Turnovers',
+                'description': 'Total turnovers in game',
+                'api_field': None,
+                'weight': 0.1
+            }
+        }
     ),
 
     'NBA': SportConfig(
@@ -65,7 +105,31 @@ SPORT_CONFIGS: Dict[str, SportConfig] = {
         period_abbreviation='Q',
         halftime_names=['Half', 'Halftime', 'HT'],
         overtime_names=['OT', 'Overtime', 'OT1', 'OT2', 'OT3'],
-        final_names=['Final', 'F', 'Final/OT']
+        final_names=['Final', 'F', 'Final/OT'],
+        api_endpoints={
+            'scores': '/scores/json/GamesByDate/{date}',
+            'odds': '/odds/json/GameOddsByDate/{date}',
+        },
+        contextual_metrics={
+            'foul_pace': {
+                'type': 'float',
+                'range': (0.0, 2.0),
+                'default': 1.0,
+                'label': 'Foul Pace',
+                'description': 'Foul rate multiplier (higher = more fouls, slower game)',
+                'api_field': None,  # Derive from foul counts if available
+                'weight': 0.1
+            },
+            'pace': {
+                'type': 'float',
+                'range': (85.0, 110.0),
+                'default': 97.0,
+                'label': 'Pace',
+                'description': 'Possessions per 48 minutes',
+                'api_field': None,
+                'weight': 0.15
+            }
+        }
     ),
 
     'NHL': SportConfig(
@@ -80,7 +144,22 @@ SPORT_CONFIGS: Dict[str, SportConfig] = {
         period_abbreviation='P',
         halftime_names=[],  # No halftime in hockey
         overtime_names=['OT', 'Overtime', 'SO'],  # SO = Shootout
-        final_names=['Final', 'F', 'Final/OT', 'Final/SO']
+        final_names=['Final', 'F', 'Final/OT', 'Final/SO'],
+        api_endpoints={
+            'scores': '/scores/json/GamesByDate/{date}',
+            'odds': '/odds/json/GameOddsByDate/{date}',
+        },
+        contextual_metrics={
+            'pp_minutes': {
+                'type': 'float',
+                'range': (0.0, 10.0),
+                'default': 0.0,
+                'label': 'Power-Play Minutes',
+                'description': 'Total power-play time (increases variance)',
+                'api_field': None,
+                'weight': 0.15
+            }
+        }
     ),
 
     'MLB': SportConfig(
@@ -95,7 +174,22 @@ SPORT_CONFIGS: Dict[str, SportConfig] = {
         period_abbreviation='Inn',
         halftime_names=['Mid 5', 'Middle 5'],  # 7th inning stretch is traditional
         overtime_names=['Extra Innings', 'Extras'],
-        final_names=['Final', 'F', 'Final/10', 'Final/11']
+        final_names=['Final', 'F', 'Final/10', 'Final/11'],
+        api_endpoints={
+            'scores': '/scores/json/GamesByDate/{date}',
+            'odds': '/odds/json/GameOddsByDate/{date}',
+        },
+        contextual_metrics={
+            'pitcher_tiredness': {
+                'type': 'int',
+                'range': (0, 3),
+                'default': 0,
+                'label': 'Pitcher Tiredness',
+                'description': '0=Fresh, 3=Exhausted (affects late innings)',
+                'api_field': None,
+                'weight': 0.2
+            }
+        }
     )
 }
 
