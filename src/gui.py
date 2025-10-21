@@ -256,11 +256,14 @@ class SportsAppGUI:
         # Games list (left side)
         self.games_frame = ttk.LabelFrame(self.middle_frame, text="Live Games", padding=10)
 
-        # Listbox for games
+        # Listbox for games with colored status indicators
         self.games_listbox = tk.Listbox(self.games_frame, height=15, width=35,
                                         font=('Courier', 10))
         self.games_listbox.pack(side='left', fill='both', expand=True)
         self.games_listbox.bind('<<ListboxSelect>>', self._on_game_select)
+
+        # Configure tags for colored status indicators
+        # Note: Listbox doesn't support tags, so we use Unicode colored circles
 
         # Scrollbar for games list
         games_scrollbar = ttk.Scrollbar(self.games_frame, orient='vertical',
@@ -320,6 +323,15 @@ class SportsAppGUI:
 
         # ===== Bottom Section: Visualization =====
         self.viz_frame = ttk.LabelFrame(self.scroll_content, text="Over/Under Probability", padding=10)
+
+        # Add data source indicator at top of visualization
+        self.data_source_label = ttk.Label(
+            self.viz_frame,
+            text="Source: Awaiting Data",
+            font=('Helvetica', 10, 'italic'),
+            foreground='#7f8c8d'
+        )
+        self.data_source_label.pack(side='top', pady=(0, 5))
 
         # Create matplotlib figure
         self.figure = Figure(figsize=(10, 4), dpi=100)
@@ -605,17 +617,26 @@ class SportsAppGUI:
         """Handle NBA foul pace change"""
         self.game_state.contextual['nba_foul_pace'] = value
         logger.info(f"NBA Foul Pace set to: {value}")
+        # Trigger immediate recalculation
+        if self.selected_game:
+            self._update_visualization()
 
     def _on_pace_changed(self, value):
         """Handle NBA pace change"""
         self.game_state.contextual['nba_pace'] = value
         logger.info(f"NBA Pace set to: {value}")
+        # Trigger immediate recalculation
+        if self.selected_game:
+            self._update_visualization()
 
     def _on_penalty_changed(self, value):
         """Handle NFL penalty yards change"""
         try:
             self.game_state.contextual['nfl_penalty_yards'] = int(value) if value else 0
             logger.info(f"NFL Penalty Yards set to: {value}")
+            # Trigger immediate recalculation
+            if self.selected_game:
+                self._update_visualization()
         except ValueError:
             pass
 
@@ -624,6 +645,9 @@ class SportsAppGUI:
         try:
             self.game_state.contextual['nfl_turnovers'] = int(value) if value else 0
             logger.info(f"NFL Turnovers set to: {value}")
+            # Trigger immediate recalculation
+            if self.selected_game:
+                self._update_visualization()
         except ValueError:
             pass
 
@@ -631,12 +655,18 @@ class SportsAppGUI:
         """Handle MLB pitcher tiredness change"""
         self.game_state.contextual['mlb_pitcher_tiredness'] = value
         logger.info(f"MLB Pitcher Tiredness set to: {value}")
+        # Trigger immediate recalculation
+        if self.selected_game:
+            self._update_visualization()
 
     def _on_pp_minutes_changed(self, value):
         """Handle NHL power-play minutes change"""
         try:
             self.game_state.contextual['nhl_pp_minutes'] = float(value) if value else 0.0
             logger.info(f"NHL PP Minutes set to: {value}")
+            # Trigger immediate recalculation
+            if self.selected_game:
+                self._update_visualization()
         except ValueError:
             pass
 
@@ -644,25 +674,28 @@ class SportsAppGUI:
         """Handle market signal change"""
         self.game_state.contextual['market_signal'] = value
         logger.info(f"Market Signal set to: {value}")
+        # Trigger immediate recalculation
+        if self.selected_game:
+            self._update_visualization()
 
     # Accuracy control callbacks
     def _on_ml_weight_changed(self, value):
         """Handle ML weight change"""
         logger.info(f"ML Weight set to: {value}")
         # Store in game state for simulation use
-        if not hasattr(self.game_state, 'ml_weight'):
-            self.game_state.ml_weight = value
-        else:
-            self.game_state.ml_weight = value
+        self.game_state.ml_weight = value
+        # Trigger immediate recalculation
+        if self.selected_game:
+            self._update_visualization()
 
     def _on_market_intel_changed(self, value):
         """Handle market intel weight change"""
         logger.info(f"Market Intel Weight set to: {value}")
         # Store in game state for simulation use
-        if not hasattr(self.game_state, 'market_intel_weight'):
-            self.game_state.market_intel_weight = value
-        else:
-            self.game_state.market_intel_weight = value
+        self.game_state.market_intel_weight = value
+        # Trigger immediate recalculation
+        if self.selected_game:
+            self._update_visualization()
 
     def _run_simulation(self):
         """Run simulation with parameters from Simulation Parameters panel"""
@@ -747,7 +780,14 @@ class SportsAppGUI:
         """Handle current total manual change"""
         self.game_state.lock_field('current_total')
         try:
-            self.game_state.set_field('current_total', int(value) if value else 0, force=True)
+            new_value = int(value) if value else 0
+            self.game_state.set_field('current_total', new_value, force=True)
+            # Update selected_game to reflect manual change
+            if self.selected_game:
+                self.selected_game['current_total'] = new_value
+                # Trigger immediate recalculation
+                self._update_visualization()
+                logger.info(f"Manual override: Current Total = {new_value}")
         except ValueError:
             pass
 
@@ -755,7 +795,14 @@ class SportsAppGUI:
         """Handle O/U line manual change"""
         self.game_state.lock_field('ou_line')
         try:
-            self.game_state.set_field('ou_line', float(value) if value else 0.0, force=True)
+            new_value = float(value) if value else 0.0
+            self.game_state.set_field('ou_line', new_value, force=True)
+            # Update selected_game to reflect manual change
+            if self.selected_game:
+                self.selected_game['over_under'] = new_value
+                # Trigger immediate recalculation
+                self._update_visualization()
+                logger.info(f"Manual override: O/U Line = {new_value}")
         except ValueError:
             pass
 
@@ -763,7 +810,14 @@ class SportsAppGUI:
         """Handle spread manual change"""
         self.game_state.lock_field('spread')
         try:
-            self.game_state.set_field('spread', float(value) if value else 0.0, force=True)
+            new_value = float(value) if value else 0.0
+            self.game_state.set_field('spread', new_value, force=True)
+            # Update selected_game to reflect manual change
+            if self.selected_game:
+                self.selected_game['point_spread'] = new_value
+                # Trigger immediate recalculation
+                self._update_visualization()
+                logger.info(f"Manual override: Spread = {new_value}")
         except ValueError:
             pass
 
@@ -783,6 +837,10 @@ class SportsAppGUI:
     def _reset_field(self, field_name: str):
         """Reset a field to auto-update mode"""
         self.game_state.unlock_field(field_name)
+        # Trigger recalculation after reset
+        if self.selected_game:
+            self._update_visualization()
+            logger.info(f"Field reset: {field_name} - recalculating...")
 
     def _on_data_update(self, game_state: GameState):
         """Handle data update from fetcher"""
@@ -834,6 +892,9 @@ class SportsAppGUI:
             self.current_sport = new_sport
             self.api_client.set_sport(new_sport)
             self.simulator = OverUnderSimulator(sport=new_sport)
+
+            # CRITICAL FIX: Update game_state sport so DataFetcher knows about it
+            self.game_state.sport = new_sport
 
             # Clear current games and UI
             self.current_games = []
@@ -1124,8 +1185,41 @@ class SportsAppGUI:
 
         threading.Thread(target=load_thread, daemon=True).start()
 
+    def _get_status_indicator(self, status: str) -> str:
+        """
+        Get colored status indicator dot for game status
+
+        Returns:
+            str: Colored dot emoji (🟢🔴⚪🟣)
+        """
+        status_upper = str(status).upper()
+
+        # Check for overtime (live OT takes precedence over final OT)
+        # Live OT can be: "OT", "OT1", "OT2", "Overtime", "InProgressOT", etc.
+        is_final_ot = status_upper in ['FINAL/OT', 'FINALOVERTIME', 'F/OT', 'FINAL/SO', 'F/SO']
+        is_live_ot = ('OT' in status_upper or 'OVERTIME' in status_upper) and not is_final_ot
+
+        if is_live_ot:
+            # 🟣 Purple = Live Overtime
+            return '🟣'
+        elif status_upper in ['FINAL', 'F'] or is_final_ot:
+            # 🔴 Red = Finished/Final
+            return '🔴'
+        elif 'INPROGRESS' in status_upper or status_upper in ['IN PROGRESS', 'LIVE']:
+            # 🟢 Green = Live/In-Progress
+            return '🟢'
+        elif status_upper in ['SCHEDULED', 'PREGAME', 'PRE-GAME', 'DELAYED']:
+            # ⚪ Gray = Scheduled/Not Started
+            return '⚪'
+        elif status_upper in ['POSTPONED', 'CANCELED', 'CANCELLED', 'SUSPENDED']:
+            # 🟠 Orange = Postponed/Canceled
+            return '🟠'
+        else:
+            # Unknown status - use gray
+            return '⚪'
+
     def _update_games_list(self):
-        """Update the games listbox with current games"""
+        """Update the games listbox with current games and status indicators"""
         self.games_listbox.delete(0, tk.END)
 
         for game in self.current_games:
@@ -1136,30 +1230,10 @@ class SportsAppGUI:
             away_score = game['away_score'] or 0
             home_score = game['home_score'] or 0
 
-            # Determine status dot color
-            status_upper = str(status).upper()
+            # Get colored status indicator
+            dot = self._get_status_indicator(status)
 
-            # Check for overtime (live OT takes precedence)
-            # Live OT can be: "OT", "OT1", "OT2", "Overtime", etc.
-            is_final_ot = status_upper in ['FINAL/OT', 'FINALOVERTIME', 'F/OT', 'FINAL/SO', 'F/SO']
-            is_live_ot = ('OT' in status_upper or 'OVERTIME' in status_upper) and not is_final_ot
-
-            if is_live_ot:
-                # Live overtime (InProgress + OT)
-                dot = '🟣'  # Purple
-            elif status_upper in ['FINAL', 'F'] or is_final_ot:
-                # Final games
-                dot = '🔴'  # Red
-            elif 'INPROGRESS' in status_upper or status_upper == 'IN PROGRESS':
-                # In progress (not overtime)
-                dot = '🟢'  # Green
-            elif status_upper in ['SCHEDULED', 'PREGAME', 'PRE-GAME']:
-                # Scheduled games
-                dot = '⚪'  # Gray/White
-            else:
-                # Unknown status - use gray
-                dot = '⚪'  # Gray/White
-
+            # Format display string with status dot
             display = f"{dot} {away} {away_score} @ {home} {home_score} ({status})"
             self.games_listbox.insert(tk.END, display)
 
@@ -1336,10 +1410,45 @@ Points Needed:
         # Disable editing after update
         self.betting_text.config(state='disabled')
 
+    def _update_data_source_indicator(self, game_status: str, has_manual_overrides: bool):
+        """
+        Update the data source indicator based on current state
+
+        Args:
+            game_status (str): Current game status
+            has_manual_overrides (bool): Whether any fields are manually overridden
+        """
+        # Determine source type
+        if game_status in ['Scheduled', 'PreGame', 'Delayed']:
+            source_text = "Pre-Game Projection (50/50 baseline)"
+            source_color = '#95a5a6'  # Gray
+        elif has_manual_overrides:
+            source_text = "Manual Input + Monte Carlo Simulation (10,000 iterations)"
+            source_color = '#f39c12'  # Orange
+        elif game_status in ['Final', 'F', 'FinalOvertime', 'Final/OT']:
+            source_text = "Final Result (Real-Time API Data)"
+            source_color = '#27ae60'  # Green
+        elif game_status in ['InProgress', 'Live']:
+            source_text = "Real-Time API Data + Monte Carlo Simulation (10,000 iterations)"
+            source_color = '#3498db'  # Blue
+        else:
+            source_text = "Monte Carlo Simulation (10,000 iterations)"
+            source_color = '#9b59b6'  # Purple
+
+        # Update label
+        self.data_source_label.config(
+            text=f"Source: {source_text}",
+            foreground=source_color
+        )
+
     def _update_visualization(self):
         """Update the matplotlib visualization"""
         if not self.selected_game:
             self._plot_placeholder()
+            self.data_source_label.config(
+                text="Source: Awaiting Data",
+                foreground='#7f8c8d'
+            )
             return
 
         game = self.selected_game
@@ -1349,7 +1458,27 @@ Points Needed:
         # Only show placeholder if no O/U line or game is canceled/postponed
         if over_under is None or game['status'] in ['Postponed', 'Canceled']:
             self._plot_placeholder()
+            self.data_source_label.config(
+                text="Source: No Data Available",
+                foreground='#e74c3c'
+            )
             return
+
+        # Check if any manual overrides are active
+        has_manual_overrides = len(self.game_state._locked_fields) > 0
+
+        # LOG: Manual override status for debugging
+        if has_manual_overrides:
+            locked_fields_str = ", ".join(self.game_state._locked_fields)
+            logger.info(f"MANUAL OVERRIDES ACTIVE: {locked_fields_str}")
+            logger.info(f"  - Using O/U Line: {over_under}")
+            logger.info(f"  - Using Current Total: {current_total}")
+            self.update_status(f"Calculating with {len(self.game_state._locked_fields)} manual override(s)")
+        else:
+            logger.info(f"Using API data: O/U={over_under}, Total={current_total}")
+
+        # Update data source indicator
+        self._update_data_source_indicator(game['status'], has_manual_overrides)
 
         # Calculate probability using enhanced method with contextual data
         prob_data = self.simulator.calculate_probability(
@@ -1360,6 +1489,9 @@ Points Needed:
             time_remaining=str(game['time_remaining']),
             contextual_data=self.game_state.contextual
         )
+
+        # LOG: Calculation results
+        logger.info(f"Probability calculated: Over={prob_data['over_probability_pct']}%, Under={prob_data['under_probability_pct']}%")
 
         # Clear figure
         self.figure.clear()
@@ -1387,8 +1519,20 @@ Points Needed:
             ax1.text(i, v + 2, f'{v:.1f}%', ha='center', fontweight='bold')
 
         # Plot 2: Score progression with confidence intervals
+        # CRITICAL FIX (Priority 6): Use actual game status instead of progress > 0
+        # Bug: Chart showed "Pre-Game" even during live games
+        game_status = str(game['status']).upper()
         progress = prob_data['game_progress_pct']
-        if progress > 0:
+
+        # Determine game state based on actual status, not just progress
+        is_final = game_status in ['FINAL', 'F', 'FINAL/OT', 'FINALOVERTIME', 'F/OT']
+        is_scheduled = game_status in ['SCHEDULED', 'PREGAME', 'PREMATCH', 'NOT STARTED']
+        # Check for live status (be careful with 'OT' check - exclude 'NOT STARTED')
+        is_live = (('INPROGRESS' in game_status or game_status in ['IN PROGRESS', 'LIVE'] or
+                   (('OT' in game_status or 'OVERTIME' in game_status) and not is_scheduled)))
+
+        # Show live/final distribution if game has started (status indicates live/final OR progress > 0)
+        if is_live or is_final or (progress > 0 and not is_scheduled):
             scores, densities = self.simulator.generate_probability_distribution(
                 current_total, over_under, progress / 100, prob_data['projected_final']
             )
@@ -1414,11 +1558,18 @@ Points Needed:
 
             ax2.set_xlabel('Total Points', fontsize=10)
             ax2.set_ylabel('Probability Density', fontsize=10)
-            ax2.set_title('Score Distribution & Confidence Interval', fontsize=11, fontweight='bold')
+
+            # CRITICAL FIX: Dynamic chart title based on actual game status
+            if is_final:
+                chart_title = 'Final Score Distribution'
+            else:  # is_live or in-progress
+                chart_title = 'Live Score Distribution'
+
+            ax2.set_title(chart_title, fontsize=11, fontweight='bold')
             ax2.legend(fontsize=7, loc='upper left')
             ax2.grid(alpha=0.3)
         else:
-            # Game hasn't started - show pre-game distribution
+            # Game hasn't started (scheduled) - show pre-game distribution
             # Generate a wide distribution centered on O/U line
             base_std = self.simulator.config.base_std_dev
             min_score = max(0, over_under - 3 * base_std)

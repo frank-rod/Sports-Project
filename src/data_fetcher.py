@@ -179,16 +179,26 @@ class DataFetcher:
         if not self.game_state or not self.game_state.game_id:
             return None
 
+        # CRITICAL FIX: Ensure API client has correct sport set
+        # This was causing NBA/MLB/NHL to fail when switching sports
+        if self.game_state.sport and self.api_client.current_sport != self.game_state.sport:
+            logger.info(f"DataFetcher: Syncing API client sport to {self.game_state.sport}")
+            self.api_client.set_sport(self.game_state.sport)
+
         # Get all games
         games = self.api_client.get_live_scores()
         if not games:
+            logger.warning(f"No games returned from API for {self.api_client.current_sport}")
             return None
 
         # Find our game
         for game in games:
-            if game.get('GameKey') == self.game_state.game_id:
+            game_key = game.get('GameKey', game.get('GameID'))
+            if game_key == self.game_state.game_id:
+                logger.debug(f"Found game {game_key} in live data")
                 return self.api_client.parse_game_data(game)
 
+        logger.warning(f"Game {self.game_state.game_id} not found in {len(games)} games")
         return None
 
     def _fetch_historical_data(self) -> Optional[Dict]:

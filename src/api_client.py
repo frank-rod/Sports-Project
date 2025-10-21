@@ -159,13 +159,27 @@ class SportsDataAPI:
             # NFL uses week-based system
             season = self.get_current_season()
             week = self.get_current_week()
+            logger.info(f"Fetching NFL scores for Season {season}, Week {week}")
             if season and week:
                 return self.get_scores_by_week(season, week)
         else:
             # NBA, MLB, NHL use date-based system
-            today = datetime.now().strftime('%Y-%b-%d').upper()  # Format: 2024-JAN-15
+            # CRITICAL: Format must be YYYY-MMM-DD (e.g., 2025-OCT-20)
+            today = datetime.now().strftime('%Y-%b-%d').upper()  # Format: 2025-OCT-20
             endpoint = f'/scores/json/GamesByDate/{today}'
-            return self._make_request(endpoint)
+            logger.info(f"Fetching {self.current_sport} scores for date: {today}")
+            logger.info(f"API endpoint: {self.base_url}{endpoint}")
+
+            result = self._make_request(endpoint)
+
+            if result is None:
+                logger.error(f"API returned None for {self.current_sport} on {today}")
+            elif isinstance(result, list):
+                logger.info(f"API returned {len(result)} games for {self.current_sport}")
+            else:
+                logger.warning(f"API returned unexpected type: {type(result)}")
+
+            return result
 
         return None
 

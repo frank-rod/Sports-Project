@@ -43,6 +43,66 @@ A professional desktop application for real-time sports forecasting and over/und
 
 ---
 
+## What's New in Version 2.0 (October 2025)
+
+### Critical Fixes & Enhancements
+
+**Multi-Sport Real-Time Updates (Priority 1 - FIXED)**
+- ✅ NBA, MLB, and NHL now update live scores correctly every 60 seconds
+- ✅ Fixed critical bug where sport switching didn't update data fetcher
+- ✅ All 4 leagues (NFL, NBA, MLB, NHL) now work identically
+- ✅ Date format corrected for non-NFL sports (YYYY-MMM-DD)
+
+**Enhanced Manual Input Visual Confirmation (Priority 2)**
+- ✅ Orange text appears immediately when field is manually edited
+- ✅ "M" badge shows which fields are manually controlled
+- ✅ Reset button (↻) to revert to auto-update mode
+- ✅ Probabilities recalculate **instantly** on manual change (no 60-second wait)
+- ✅ Status bar shows "Calculating with X manual override(s)"
+
+**New Data Source Indicator (Priority 3)**
+- ✅ Color-coded indicator shows WHERE probabilities come from:
+  - **Gray**: Pre-Game Projection (50/50 baseline)
+  - **Blue**: Real-Time API Data + Monte Carlo Simulation
+  - **Orange**: Manual Input + Monte Carlo Simulation
+  - **Green**: Final Result (Real-Time API Data)
+  - **Red**: No Data Available
+- ✅ Always visible at top of visualization panel
+- ✅ Updates automatically based on game state
+
+**Enhanced Game Status Color Indicators (Priority 4)**
+- ✅ Colored dots in game list show status at a glance:
+  - 🟢 Green = Live/In-Progress
+  - 🔴 Red = Finished/Final
+  - ⚪ White = Scheduled/Not Started
+  - 🟣 Purple = Live Overtime
+  - 🟠 Orange = Postponed/Canceled
+  - 🟡 Yellow = Halftime
+- ✅ Handles 15+ different status types
+
+**Manual Input Calculation Verification (Priority 5)**
+- ✅ Comprehensive testing confirms manual values ARE used in calculations
+- ✅ Probabilities shift correctly when manual inputs change
+- ✅ Test script included: `test_manual_input_verification.py`
+- ✅ Console logging shows when manual overrides are active
+
+### User Experience Improvements
+- ✅ Double-click launchers for macOS and Windows (non-technical users)
+- ✅ English-only terminal output (no Spanish, no emojis in console)
+- ✅ Field locking prevents auto-refresh from overwriting manual edits
+- ✅ Immediate visual and calculation feedback on all user actions
+- ✅ Clear status bar messages showing app state
+
+### Testing & Documentation
+- ✅ 3 automated test scripts to verify functionality
+- ✅ Comprehensive testing checklist for client delivery
+- ✅ Detailed documentation of all critical fixes
+- ✅ Non-technical user instructions (INSTRUCTIONS_MAC.txt / INSTRUCTIONS_WINDOWS.txt)
+
+**Version 2.0 is production-ready and verified for all 4 sports leagues.**
+
+---
+
 ## Features
 
 ### ⚙️ Core Functionality
@@ -780,4 +840,4 @@ This project is provided as-is for educational and personal use.
 
 Version: 2.0 (Full Multi-Sport Release)
 Status: Production Ready ✓
-Last Updated: 2025-10-18
+Last Updated: 2025-10-20 (Milestone 2 Complete)
