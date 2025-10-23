@@ -132,6 +132,7 @@ class SportsAppGUI:
 
         # State variables
         self.auto_refresh = False
+        self.auto_refresh_timer = None  # Timer ID for auto-refresh
         self.refresh_thread: Optional[threading.Thread] = None
         self.current_games: List[Dict] = []
         self.selected_game: Optional[Dict] = None
@@ -256,18 +257,31 @@ class SportsAppGUI:
         # Games list (left side)
         self.games_frame = ttk.LabelFrame(self.middle_frame, text="Live Games", padding=10)
 
-        # Listbox for games with colored status indicators
-        self.games_listbox = tk.Listbox(self.games_frame, height=15, width=35,
+        # Container for listbox and status dots
+        games_container = tk.Frame(self.games_frame, bg='white')
+        games_container.pack(side='left', fill='both', expand=True)
+
+        # Canvas for colored status dots (overlay)
+        self.status_canvas = tk.Canvas(games_container, width=15, bg='white', highlightthickness=0)
+        self.status_canvas.pack(side='left', fill='y')
+
+        # Listbox for games
+        self.games_listbox = tk.Listbox(games_container, height=15, width=32,
                                         font=('Courier', 10))
         self.games_listbox.pack(side='left', fill='both', expand=True)
         self.games_listbox.bind('<<ListboxSelect>>', self._on_game_select)
 
-        # Configure tags for colored status indicators
-        # Note: Listbox doesn't support tags, so we use Unicode colored circles
+        # Store dot references for updates
+        self.status_dots = []
 
         # Scrollbar for games list
+        def on_scroll(*args):
+            self.games_listbox.yview(*args)
+            # Redraw dots at new positions after scroll
+            self._update_status_dots()
+
         games_scrollbar = ttk.Scrollbar(self.games_frame, orient='vertical',
-                                       command=self.games_listbox.yview)
+                                       command=on_scroll)
         games_scrollbar.pack(side='right', fill='y')
         self.games_listbox.config(yscrollcommand=games_scrollbar.set)
 
@@ -844,8 +858,53 @@ class SportsAppGUI:
 
     def _on_data_update(self, game_state: GameState):
         """Handle data update from fetcher"""
+        # CRITICAL FIX (Priority 0): Update fetch timestamp so connection status stays green
+        self.last_fetch_ok = True
+        self.last_fetch_ts = datetime.now()
+
         # Update UI fields from GameState
         self._sync_ui_from_state()
+
+        # CRITICAL FIX: Update selected_game with fresh data so display shows current scores
+        if self.selected_game and game_state.game_id:
+            # Get fresh data from updated GameState
+            updated_game_data = game_state.get_state_dict()
+
+            # Update selected_game with new data while preserving structure
+            self.selected_game.update({
+                'status': updated_game_data['status'],
+                'away_score': updated_game_data['away_score'],
+                'home_score': updated_game_data['home_score'],
+                'current_total': updated_game_data['current_total'],
+                'quarter': updated_game_data['period'],
+                'time_remaining': updated_game_data['time_remaining'],
+                'over_under': updated_game_data['ou_line'],
+                'point_spread': updated_game_data['spread'],
+                'weather': updated_game_data['weather'],
+            })
+
+            # Also update the game in current_games list so listbox shows updated scores
+            for i, game in enumerate(self.current_games):
+                if game.get('game_id') == game_state.game_id:
+                    self.current_games[i].update({
+                        'status': updated_game_data['status'],
+                        'away_score': updated_game_data['away_score'],
+                        'home_score': updated_game_data['home_score'],
+                        'current_total': updated_game_data['current_total'],
+                        'quarter': updated_game_data['period'],
+                        'time_remaining': updated_game_data['time_remaining'],
+                    })
+                    break
+
+            # Refresh the games list to show updated scores
+            self._update_games_list()
+
+            # Refresh the display with updated data
+            self._display_game_details()
+            self._display_betting_lines()
+
+            # Recalculate visualization with updated data
+            self._update_visualization()
 
     def _on_data_error(self, error_msg: str):
         """Handle data fetch error"""
@@ -963,7 +1022,9 @@ class SportsAppGUI:
             elif mode == "DEMO":
                 # Load demo data
                 import sys
-                sys.path.insert(0, '.')
+                import os
+                parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                sys.path.insert(0, parent_dir)
                 import demo_data
                 sport = self.sport_var.get()
                 self.current_games = demo_data.get_demo_games(sport)
@@ -972,7 +1033,9 @@ class SportsAppGUI:
             else:  # HISTORICAL
                 # Load historical data
                 import sys
-                sys.path.insert(0, '.')
+                import os
+                parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                sys.path.insert(0, parent_dir)
                 import demo_data
                 sport = self.sport_var.get()
                 self.current_games = demo_data.get_historical_games(sport)
@@ -1185,57 +1248,71 @@ class SportsAppGUI:
 
         threading.Thread(target=load_thread, daemon=True).start()
 
-    def _get_status_indicator(self, status: str) -> str:
+    def _get_status_color(self, status: str) -> str:
         """
-        Get colored status indicator dot for game status
+        Get color for game status
 
         Returns:
-            str: Colored dot emoji (🟢🔴⚪🟣)
+            str: Hex color code for the status
         """
         status_upper = str(status).upper()
 
         # Check for overtime (live OT takes precedence over final OT)
-        # Live OT can be: "OT", "OT1", "OT2", "Overtime", "InProgressOT", etc.
         is_final_ot = status_upper in ['FINAL/OT', 'FINALOVERTIME', 'F/OT', 'FINAL/SO', 'F/SO']
         is_live_ot = ('OT' in status_upper or 'OVERTIME' in status_upper) and not is_final_ot
 
         if is_live_ot:
-            # 🟣 Purple = Live Overtime
-            return '🟣'
+            return '#9b59b6'  # Purple = Live Overtime
         elif status_upper in ['FINAL', 'F'] or is_final_ot:
-            # 🔴 Red = Finished/Final
-            return '🔴'
+            return '#e74c3c'  # Red = Finished/Final
         elif 'INPROGRESS' in status_upper or status_upper in ['IN PROGRESS', 'LIVE']:
-            # 🟢 Green = Live/In-Progress
-            return '🟢'
+            return '#2ecc71'  # Green = Live/In-Progress
         elif status_upper in ['SCHEDULED', 'PREGAME', 'PRE-GAME', 'DELAYED']:
-            # ⚪ Gray = Scheduled/Not Started
-            return '⚪'
+            return '#95a5a6'  # Gray = Scheduled/Not Started
         elif status_upper in ['POSTPONED', 'CANCELED', 'CANCELLED', 'SUSPENDED']:
-            # 🟠 Orange = Postponed/Canceled
-            return '🟠'
+            return '#e67e22'  # Orange = Postponed/Canceled
         else:
-            # Unknown status - use gray
-            return '⚪'
+            return '#bdc3c7'  # Light Gray = Unknown
 
     def _update_games_list(self):
         """Update the games listbox with current games and status indicators"""
         self.games_listbox.delete(0, tk.END)
 
-        for game in self.current_games:
-            # Format game display
+        for i, game in enumerate(self.current_games):
+            # Format game display (without dot in text)
             status = game['status']
             away = game['away_team']
             home = game['home_team']
             away_score = game['away_score'] or 0
             home_score = game['home_score'] or 0
 
-            # Get colored status indicator
-            dot = self._get_status_indicator(status)
-
-            # Format display string with status dot
-            display = f"{dot} {away} {away_score} @ {home} {home_score} ({status})"
+            # Format display string
+            display = f"{away} {away_score} @ {home} {home_score} ({status})"
             self.games_listbox.insert(tk.END, display)
+
+        # Draw colored dots after list is populated
+        self._update_status_dots()
+
+    def _update_status_dots(self):
+        """Update colored status dots based on current listbox positions"""
+        self.status_canvas.delete('all')  # Clear old dots
+        self.status_dots = []
+
+        # Force layout update so bbox is accurate
+        self.games_listbox.update_idletasks()
+
+        for i, game in enumerate(self.current_games):
+            # Get actual bounding box of listbox item for perfect alignment
+            bbox = self.games_listbox.bbox(i)
+            if bbox:  # Only draw if item is visible
+                x, y, width, height = bbox
+                # Center the dot vertically within the listbox item
+                dot_y = y + (height // 2)
+                color = self._get_status_color(game['status'])
+                # Draw 8px circle centered vertically
+                dot = self.status_canvas.create_oval(3, dot_y - 4, 11, dot_y + 4,
+                                                     fill=color, outline=color)
+                self.status_dots.append(dot)
 
     def _on_game_select(self, event):
         """Handle game selection from listbox"""
@@ -1626,20 +1703,26 @@ Points Needed:
 
         if self.auto_refresh:
             self.update_status("Auto-refresh enabled")
-            # Use DataFetcher for auto-updates
+            # Start auto-refresh cycle to update ALL games every 60 seconds
+            self._start_auto_refresh()
+            # Also start DataFetcher for selected game updates
             if self.game_state.game_id:
                 self.data_fetcher.start()
         else:
             self.update_status("Auto-refresh disabled")
             self.data_fetcher.stop()
+            # Cancel any pending auto-refresh timer
+            if self.auto_refresh_timer:
+                self.root.after_cancel(self.auto_refresh_timer)
+                self.auto_refresh_timer = None
 
     def _start_auto_refresh(self):
-        """Start auto-refresh in background thread (legacy - now using DataFetcher)"""
-        # Keeping for backward compatibility
+        """Auto-refresh entire games list every 60 seconds"""
         if self.auto_refresh:
+            # Refresh the entire games list
             self.fetch_data()
-            # Schedule next refresh
-            self.root.after(60000, self._start_auto_refresh)  # 60 seconds
+            # Schedule next refresh in 60 seconds and save timer ID
+            self.auto_refresh_timer = self.root.after(60000, self._start_auto_refresh)
 
     def _start_connection_status_timer(self):
         """Start the 1-second timer to update connection status indicator"""

@@ -271,8 +271,9 @@ class OverUnderSimulator:
         ci_5 = np.percentile(simulated_finals, 5)
         ci_95 = np.percentile(simulated_finals, 95)
 
-        # Determine confidence level
-        confidence_level = self._determine_confidence_level(progress)
+        # Determine confidence level based on both progress AND probability certainty
+        probability_max = max(over_prob, under_prob)
+        confidence_level = self._determine_confidence_level(progress, probability_max)
 
         # Check for warnings
         warning = None
@@ -421,16 +422,31 @@ class OverUnderSimulator:
 
         return max(current_std, 0.1)  # Minimum std of 0.1
 
-    def _determine_confidence_level(self, progress: float) -> str:
+    def _determine_confidence_level(self, progress: float, probability_max: float = None) -> str:
         """
-        Determine confidence level based on game progress
+        Determine confidence level based on game progress AND probability certainty
 
         Args:
             progress (float): Game progress (0-1)
+            probability_max (float): Highest probability (0-100), if available
 
         Returns:
             str: Confidence level description
         """
+        # If probability is very certain (near 100%), confidence is high regardless of time
+        if probability_max is not None:
+            if probability_max >= 99:
+                return 'certain'
+            elif probability_max >= 90:
+                return 'very high'
+            elif probability_max >= 75:
+                return 'high'
+            elif probability_max >= 60:
+                return 'medium'
+            elif probability_max <= 55:  # Very close to 50/50
+                return 'very low'
+
+        # Otherwise base on game progress (time elapsed)
         if progress < 0.1:
             return 'very low'
         elif progress < 0.25:

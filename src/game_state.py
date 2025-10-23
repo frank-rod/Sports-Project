@@ -178,6 +178,7 @@ class GameState:
             'point_spread': ('spread', FieldStatus.AVAILABLE),
             'stadium': ('venue', FieldStatus.AVAILABLE),
             'date': ('date', FieldStatus.AVAILABLE),
+            'weather': ('weather', FieldStatus.AVAILABLE),
         }
 
         # Update fields

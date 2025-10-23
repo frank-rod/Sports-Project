@@ -164,9 +164,19 @@ class SportsDataAPI:
                 return self.get_scores_by_week(season, week)
         else:
             # NBA, MLB, NHL use date-based system
-            # CRITICAL: Format must be YYYY-MMM-DD (e.g., 2025-OCT-20)
+            # CRITICAL FIX: Different sports need different endpoints due to API bugs
+            # - NBA: ScoresBasic (GamesByDate returns inflated scores +19 points)
+            # - NHL: GamesByDate (ScoresBasic returns wrong scores, shows 0-1 instead of 3-11)
+            # - MLB: GamesByDate (default, ScoresBasic not tested)
             today = datetime.now().strftime('%Y-%b-%d').upper()  # Format: 2025-OCT-20
-            endpoint = f'/scores/json/GamesByDate/{today}'
+
+            if self.current_sport == 'NBA':
+                # NBA uses ScoresBasic for accurate scores
+                endpoint = f'/scores/json/ScoresBasic/{today}'
+            else:
+                # NHL and MLB use GamesByDate
+                endpoint = f'/scores/json/GamesByDate/{today}'
+
             logger.info(f"Fetching {self.current_sport} scores for date: {today}")
             logger.info(f"API endpoint: {self.base_url}{endpoint}")
 
@@ -226,7 +236,18 @@ class SportsDataAPI:
 
         # Sport-aware period/time parsing
         period = game.get('Quarter', game.get('Period', game.get('Inning', 'N/A')))
-        time_remaining = game.get('TimeRemaining', 'N/A')
+
+        # CRITICAL FIX: Parse time from TimeRemainingMinutes and TimeRemainingSeconds
+        # API doesn't provide 'TimeRemaining' as a single field
+        time_min = game.get('TimeRemainingMinutes')
+        time_sec = game.get('TimeRemainingSeconds')
+
+        if time_min is not None and time_sec is not None:
+            # Format as MM:SS (e.g., "2:45", "0:38")
+            time_remaining = f"{time_min}:{time_sec:02d}"
+        else:
+            # Check for legacy TimeRemaining field (fallback)
+            time_remaining = game.get('TimeRemaining', 'N/A')
 
         # For MLB, handle outs instead of time
         if self.current_sport == 'MLB':
@@ -240,9 +261,11 @@ class SportsDataAPI:
             period = None
             time_remaining = None
 
-        # Get scores
-        away_score = game.get('AwayScore', game.get('AwayTeamRuns', 0))
-        home_score = game.get('HomeScore', game.get('HomeTeamRuns', 0))
+        # Get scores - sport-specific field names
+        # Most sports use AwayTeamScore/HomeTeamScore
+        # MLB uses AwayTeamRuns/HomeTeamRuns
+        away_score = game.get('AwayTeamScore', game.get('AwayScore', game.get('AwayTeamRuns', 0)))
+        home_score = game.get('HomeTeamScore', game.get('HomeScore', game.get('HomeTeamRuns', 0)))
 
         # Calculate current_total for final games if scores exist
         current_total = None
@@ -276,5 +299,5 @@ class SportsDataAPI:
             'away_team_name': away_team_name,
             'home_team_name': home_team_name,
             'stadium': stadium,
-            'weather': game.get('Weather', 'N/A')
+            'weather': game.get('Weather') if game.get('Weather') else None
         }
